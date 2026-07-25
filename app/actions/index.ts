@@ -11,3 +11,5 @@ export * from "./address/delete-user-addres";
 export * from "./order/place-order";
 export * from "./order/get-order-by-id";
 export * from "./order/get-orders-by-user";
+export * from "./order/get-paginated-orders";
+export * from "./user/get-paginated-users";

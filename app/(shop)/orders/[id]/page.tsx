@@ -1,7 +1,5 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { IoCardOutline } from "react-icons/io5";
-import clsx from "clsx";
 import { OrderStatus, PaypalButton, Title } from "@/app/components";
 import { getOrderById } from "@/app/actions";
 import { currencyFormat } from "@/app/utils";
