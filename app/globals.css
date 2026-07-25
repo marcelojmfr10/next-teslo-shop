@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@layer base {
+  * {
+    border-color: var(--color-gray-200, currentColor);
+  }
+}
+
 :root {
   --primary: #274494;
   --foreground-rgb: 0, 0, 0;
@@ -63,4 +69,8 @@ body {
 
 .btn-disabled {
   @apply bg-gray-600 text-white py-2 px-4 rounded transition-all;
+}
+
+.btn-danger {
+  @apply bg-red-500 hover:bg-red-700 text-white py-2 px-4 transition-all;
 }

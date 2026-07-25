@@ -1,6 +1,7 @@
-export * from "./products/product-pagination";
-export * from "./products/get-product-by-slug";
-export * from "./products/get-stock-by-slug";
+export * from "./product/product-pagination";
+export * from "./product/get-product-by-slug";
+export * from "./product/get-stock-by-slug";
+export * from "./product/create-update-product";
 export * from "./auth/login";
 export * from "./auth/logout";
 export * from "./auth/register";
@@ -13,3 +14,4 @@ export * from "./order/get-order-by-id";
 export * from "./order/get-orders-by-user";
 export * from "./order/get-paginated-orders";
 export * from "./user/get-paginated-users";
+export * from "./category/get-categories";
