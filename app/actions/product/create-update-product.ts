@@ -3,7 +3,11 @@
 import { Product } from "@/app/generated/prisma/client";
 import { Gender, Size } from "@/app/generated/prisma/enums";
 import { prisma } from "@/app/lib/prisma";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
+
+import { v2 as cloudinary } from "cloudinary";
+cloudinary.config(process.env.CLOUDINARY_URL ?? "");
 
 const productSchema = z.object({
   id: z.uuid().optional().nullable(),
@@ -37,49 +41,100 @@ export const createUpdateProduct = async (formData: FormData) => {
   const product = productParsed.data;
   product.slug = product.slug.toLowerCase().replace(/ /g, "-").trim();
 
-  const { id, ...rest } = product;
-  const prismaTx = await prisma.$transaction(async (tx) => {
-    let product: Product;
-    const tagsArray = rest.tags
-      .split(",")
-      .map((tag) => tag.trim().toLowerCase());
+  try {
+    const { id, ...rest } = product;
+    const prismaTx = await prisma.$transaction(async (tx) => {
+      let product: Product;
+      const tagsArray = rest.tags
+        .split(",")
+        .map((tag) => tag.trim().toLowerCase());
 
-    if (id) {
-      // actualizar
-      product = await prisma.product.update({
-        where: { id },
-        data: {
-          ...rest,
-          sizes: {
-            set: rest.sizes as Size[],
+      if (id) {
+        // actualizar
+        product = await tx.product.update({
+          where: { id },
+          data: {
+            ...rest,
+            sizes: {
+              set: rest.sizes as Size[],
+            },
+            tags: {
+              set: tagsArray,
+            },
           },
-          tags: {
-            set: tagsArray,
+        });
+      } else {
+        // crear
+        product = await tx.product.create({
+          data: {
+            ...rest,
+            sizes: {
+              set: rest.sizes as Size[],
+            },
+            tags: {
+              set: tagsArray,
+            },
           },
-        },
-      });
+        });
+      }
 
-      console.log({ updated: product });
-    } else {
-      // crear
-      product = await prisma.product.create({
-        data: {
-          ...rest,
-          sizes: {
-            set: rest.sizes as Size[],
-          },
-          tags: {
-            set: tagsArray,
-          },
-        },
-      });
-    }
+      // proceso de carga y guardado de imágenes
+      // recorrer imágenes y guardarlas
+      if (formData.getAll("images")) {
+        const images = await uploadImages(formData.getAll("images") as File[]);
 
-    console.log({ product });
+        if (!images) {
+          throw new Error(`No se pudo cargar las imágenes, rollback`);
+        }
 
-    return { product };
-  });
-  return {
-    ok: true,
-  };
+        await tx.productImage.createMany({
+          data: images.map((image) => ({
+            url: image!,
+            productId: product.id,
+          })),
+        });
+      }
+
+      return { product };
+    });
+
+    revalidatePath("/admin/products");
+    revalidatePath(`/admin/product/${product.slug}`);
+    revalidatePath(`/products/${product.slug}`);
+
+    return {
+      ok: true,
+      product: prismaTx.product,
+    };
+  } catch (error) {
+    console.log(error);
+    return {
+      ok: false,
+      message: "No se pudo actualizar/crear",
+    };
+  }
+};
+
+const uploadImages = async (images: File[]) => {
+  try {
+    const uploadPromises = images.map(async (image) => {
+      try {
+        const buffer = await image.arrayBuffer();
+        const base64Image = Buffer.from(buffer).toString("base64");
+
+        return cloudinary.uploader
+          .upload(`data:image/png;base64,${base64Image}`, { folder: "teslo" })
+          .then((r) => r.secure_url);
+      } catch (error) {
+        console.log(error);
+        return null;
+      }
+    });
+
+    const uploadImages = await Promise.all(uploadPromises);
+    return uploadImages;
+  } catch (error) {
+    console.log(error);
+    return null;
+  }
 };

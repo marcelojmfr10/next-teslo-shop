@@ -1,13 +1,18 @@
 "use client";
 
-import Image from "next/image";
-import { Category, Product, ProductImage } from "@/app/interfaces";
+import {
+  Category,
+  Product,
+  ProductImage as ProductWithImage,
+} from "@/app/interfaces";
 import { useForm } from "react-hook-form";
 import clsx from "clsx";
-import { createUpdateProduct } from "@/app/actions";
+import { createUpdateProduct, deleteProductImage } from "@/app/actions";
+import { useRouter } from "next/navigation";
+import { ProductImage } from "@/app/components";
 
 interface Props {
-  product: Partial<Product> & { ProductImage?: ProductImage[] };
+  product: Partial<Product> & { ProductImage?: ProductWithImage[] };
   categories: Category[];
 }
 
@@ -23,9 +28,12 @@ type FormInputs = {
   tags: string;
   gender: "men" | "women" | "kid" | "unisex";
   categoryId: string;
+  images?: FileList;
 };
 
 export const ProductForm = ({ product, categories }: Props) => {
+  const router = useRouter();
+
   const {
     handleSubmit,
     register,
@@ -38,6 +46,7 @@ export const ProductForm = ({ product, categories }: Props) => {
       ...product,
       tags: product.tags?.join(", "),
       sizes: product.sizes ?? [],
+      images: undefined,
     },
   });
 
@@ -52,7 +61,7 @@ export const ProductForm = ({ product, categories }: Props) => {
   const onSubmit = async (data: FormInputs) => {
     const formData = new FormData();
 
-    const { ...productToSave } = data;
+    const { images, ...productToSave } = data;
 
     if (product.id) {
       formData.append("id", product.id ?? "");
@@ -67,8 +76,19 @@ export const ProductForm = ({ product, categories }: Props) => {
     formData.append("categoryId", productToSave.categoryId);
     formData.append("gender", productToSave.gender);
 
-    const { ok } = await createUpdateProduct(formData);
-    console.log(ok);
+    if (images) {
+      for (let i = 0; i < images.length; i++) {
+        formData.append("images", images[i]);
+      }
+    }
+
+    const { ok, product: updatedProduct } = await createUpdateProduct(formData);
+    if (!ok) {
+      alert("error al actualizar");
+      return;
+    }
+
+    router.replace(`/admin/product/${updatedProduct?.slug}`);
   };
 
   return (
@@ -171,7 +191,6 @@ export const ProductForm = ({ product, categories }: Props) => {
           <span>Tallas</span>
           <div className="flex flex-wrap">
             {sizes.map((size) => (
-              // bg-blue-500 text-white <--- si está seleccionado
               <div
                 key={size}
                 onClick={() => onSizeChanged(size)}
@@ -191,26 +210,27 @@ export const ProductForm = ({ product, categories }: Props) => {
             <span>Fotos</span>
             <input
               type="file"
+              {...register("images")}
               multiple
               className="p-2 border rounded-md bg-gray-200"
-              accept="image/png, image/jpeg"
+              accept="image/png, image/jpeg, image/avif"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {product.ProductImage?.map((image) => (
               <div key={image.id}>
-                <Image
+                <ProductImage
                   width={300}
                   height={300}
                   className="rounded-t shadow-md"
-                  src={`/products/${image.url}`}
+                  src={image.url}
                   alt={product.title ?? ""}
                 />
 
                 <button
                   type="button"
-                  onClick={() => console.log(image.id, image.url)}
+                  onClick={() => deleteProductImage(image.id, image.url)}
                   className="btn-danger rounded-b-xl w-full"
                 >
                   Eliminar
