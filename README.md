@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 05-teslo-shop
 
-## Getting Started
+E-commerce full-stack: catálogo, carrito, checkout con PayPal y panel admin.
 
-First, run the development server:
+## Stack
+
+- Next.js 16.2.10
+- React 19.2.4
+- TypeScript 5
+- Tailwind CSS 4
+- Zustand 5.0.14
+- Prisma 7.8.0
+- PostgreSQL (pg) 8.22.0
+- Zod 4.4.3
+- NextAuth 5.0.0-beta.31
+- React Hook Form 7.82.0
+
+## Arquitectura
+
+- Lecturas y mutaciones vía Server Actions + Prisma/PostgreSQL.
+- Carrito y dirección en Zustand; formularios con react-hook-form; imágenes en Cloudinary.
+
+### Estructura
+
+| Ruta | Contenido |
+|---|---|
+| `app/(shop)/` | Tienda, carrito, checkout, órdenes, perfil, admin |
+| `app/auth/` | Login y registro |
+| `app/actions/` | Server Actions por dominio |
+| `app/components/` | UI compartida |
+| `app/api/` | NextAuth y órdenes PayPal |
+| `app/auth.config.ts · proxy.ts` | NextAuth y protección |
+| `prisma/ · app/seed/` | Modelos y datos iniciales |
+
+## Puesta en marcha
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.template .env   # completar valores
+pnpm exec prisma migrate dev
+pnpm run seed
+pnpm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Variables de entorno
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Definidas a partir de `.env.template`:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `DB_USER`
+- `DB_NAME`
+- `DB_PASSWORD`
+- `AUTH_SECRET`
+- `NEXT_PUBLIC_PAYPAL_CLIENT_ID`
+- `PAYPAL_SECRET`
+- `CLOUDINARY_URL`
+- `DATABASE_URL`
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Comando | Ejecuta |
+|---|---|
+| `pnpm run dev` | `next dev` |
+| `pnpm run build` | `pnpm run prisma:deploy && next build` |
+| `pnpm start` | `next start` |
+| `pnpm run lint` | `eslint` |
+| `pnpm run prisma:deploy` | `pnpm dlx prisma migrate deploy && prisma generate` |
+| `pnpm run seed` | `tsx app/seed/seed-database.ts` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Notas
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `build` ejecuta `prisma migrate deploy` contra la base configurada.
